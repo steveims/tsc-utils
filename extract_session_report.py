@@ -5,11 +5,16 @@ import re
 import csv
 import argparse
 
+def _col(parts, index):
+    """Returns the column value at index, or an empty string if out of range."""
+    return parts[index] if len(parts) > index else ''
+
+
 def parse_session_report(rtf_path):
     """
     Parses a DiGiCo Quantum session report (.rtf) file and extracts channel mapping.
-    
-    Returns a list of dicts: [{'channel': ch_num, 'name': name, 'input_route': input_route}]
+
+    Returns a list of dicts: [{'channel': ch_num, 'name': name, 'input_route': input_route, 'insert_a': insert_a, 'insert_b': insert_b, 'outputs': outputs, 'preset': preset, 'layer_bank': layer_bank}]
     """
     if not os.path.exists(rtf_path):
         raise FileNotFoundError(f"Session report file not found: {rtf_path}")
@@ -47,14 +52,25 @@ def parse_session_report(rtf_path):
 
             # Check if row starts with channel number (e.g., '1', '15s', '137')
             if cleaned_parts and re.match(r'^\d+s?$', cleaned_parts[0]):
-                ch_num = cleaned_parts[0]
-                name = cleaned_parts[1] if len(cleaned_parts) > 1 else ''
-                input_route = cleaned_parts[2] if len(cleaned_parts) > 2 else ''
+                output_val = _col(cleaned_parts, 5)
                 channels.append({
-                    'channel': ch_num,
-                    'name': name,
-                    'input_route': input_route
+                    'channel': cleaned_parts[0],
+                    'name': _col(cleaned_parts, 1),
+                    'input_route': _col(cleaned_parts, 2),
+                    'insert_a': _col(cleaned_parts, 3),
+                    'insert_b': _col(cleaned_parts, 4),
+                    'outputs': [output_val] if output_val else [],
+                    'preset': _col(cleaned_parts, 6),
+                    'layer_bank': _col(cleaned_parts, 7),
                 })
+            elif channels:
+                # Continuation lines can carry additional outputs for the current channel
+                output_val = _col(cleaned_parts, 5)
+                if output_val:
+                    channels[-1]['outputs'].append(output_val)
+
+    for ch in channels:
+        ch['outputs'] = '; '.join(ch['outputs'])
 
     return channels
 
@@ -74,7 +90,7 @@ def get_route_to_name_map(rtf_path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Extract input route and channel names from a DiGiCo Quantum session report (.rtf) to CSV.")
+    parser = argparse.ArgumentParser(description="Extract input channel details from a DiGiCo Quantum session report (.rtf) to CSV.")
     parser.add_argument("report_file", help="Path to the session report file (e.g. 2026-07-05/2026-07-05.rtf)")
     parser.add_argument("-o", "--output", help="Optional output CSV file path. If not specified, outputs CSV to stdout.")
 
@@ -82,7 +98,7 @@ def main():
 
     channels = parse_session_report(args.report_file)
 
-    fieldnames = ["channel", "name", "input_route"]
+    fieldnames = ["channel", "name", "input_route", "insert_a", "insert_b", "outputs", "preset", "layer_bank"]
 
     if args.output:
         with open(args.output, "w", newline="", encoding="utf-8") as f:
