@@ -2,11 +2,17 @@
 
 Two Python scripts vibe-coded (Gemini) to rename Reaper files by replacing the input route with the channel name (e.g. "01-Stage 1-260705_1107.wav" renamed to "01-Oboe-260705_1107.wav").
 
-`extract_session_report.py` extracts (channel, input_route, name) from a Digico session report:
+`extract_session_report.py` extracts fields from a Digico session report:
 
 ```bash
 $ python extract_session_report.py 2026-07-05.rtf -o channels.csv
 Extracted 137 channels to 'channels.csv'.
+
+$ cat 2026-12-06a.csv 
+type,channel,name,input_route,merge_input,insert_a,insert_b,outputs,preset,layer_bank
+Input Channel,1,Kick,D 1,,Dante 1:49,Kick,KlangA 1; KlangB 1; Mon 1,,L: L1 B2
+Input Channel,2,Snare,D 2,,Dante 1:50,Snare,KlangA 2; KlangB 2; Mon 2,,L: L1 B2
+...
 ```
 
 

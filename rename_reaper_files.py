@@ -15,7 +15,8 @@ def sanitize_filename(name):
 
 def load_csv_mapping(csv_path):
     """
-    Reads the CSV file and returns a dictionary mapping input_route -> channel name.
+    Reads the CSV file and returns a dictionary mapping input_route -> channel name
+    for Input Channel rows.
     """
     if not os.path.exists(csv_path):
         raise FileNotFoundError(f"CSV file not found: {csv_path}")
@@ -24,8 +25,10 @@ def load_csv_mapping(csv_path):
     with open(csv_path, 'r', encoding='utf-8') as f:
         reader = csv.DictReader(f)
         for row in reader:
-            route = row.get('input_route', '').strip()
-            name = row.get('name', '').strip()
+            if 'type' in row and (row.get('type') or '').strip() != 'Input Channel':
+                continue
+            route = (row.get('input_route') or '').strip()
+            name = (row.get('name') or '').strip()
             if route and name:
                 mapping[route] = name
     return mapping
